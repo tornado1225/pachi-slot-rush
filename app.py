@@ -61,7 +61,7 @@ DEFAULT_STATE = {
     "mode": "normal",
     "mode_spins": 0,
     "reels": [],
-    "last_result": "発射ボタンを押してゲームスタート！",
+    "last_result": "Start Game！",
     "last_result_kind": "info",
     "last_ball": "⚪",
     "last_reward": 0,
@@ -76,43 +76,43 @@ DEFAULT_STATE = {
 }
 
 ACHIEVEMENTS = {
-    "first_shot": ("🎯", "はじめの一発", "初めて玉を発射する"),
-    "first_win": ("🎊", "初当たり", "初めて3絵柄を揃える"),
-    "gold_ball": ("🟡", "黄金の輝き", "金玉を獲得する"),
-    "level_10": ("⭐", "駆け出し卒業", "レベル10に到達する"),
-    "level_25": ("🌟", "熟練プレイヤー", "レベル25に到達する"),
-    "jackpot": ("7️⃣", "JACKPOT!", "7を3つ揃える"),
-    "super_jackpot": ("💎", "SUPER JACKPOT", "JACKPOTゲージを満タンにする"),
-    "combo_5": ("🔥", "コンボマスター", "5コンボを達成する"),
-    "millionaire": ("👑", "コイン王", "100万コインを所持する"),
+    "first_shot": ("🎯", "The First Shot", "Firing a ball for the first time"),
+    "first_win": ("🎊", "First Win", "Getting three of the same symbol for the first time"),
+    "gold_ball": ("🟡", "Golden Shine", "Get the golden balls"),
+    "level_10": ("⭐", "Rookie Graduation", "Reach level 10"),
+    "level_25": ("🌟", "Skilled player", "Reach level 25"),
+    "jackpot": ("7️⃣", "JACKPOT!", "Match three 7s"),
+    "super_jackpot": ("💎", "SUPER JACKPOT", "Fill up the JACKPOT gauge"),
+    "combo_5": ("🔥", "Combo Master", "Get a 5-hit combo"),
+    "millionaire": ("👑", "Coin King", "Have 1 million coins"),
 }
 
 SHOP = {
     "rare_luck": {
-        "name": "レア玉運",
+        "name": "Luck with rare orbs",
         "icon": "🟡",
-        "description": "青・紫・金玉の出現率を上げます",
+        "description": "Increases the appearance rates of blue, purple, and gold balls",
         "base_cost": 2_000,
         "max_level": 10,
     },
     "payout": {
-        "name": "配当ブースト",
+        "name": "Dividend Boost",
         "icon": "💰",
-        "description": "すべての当たり配当を15%ずつ増やします",
+        "description": "Increase all winning payouts by 15% each.",
         "base_cost": 3_000,
         "max_level": 10,
     },
     "mode_extension": {
-        "name": "モード延長",
+        "name": "Mode Extension",
         "icon": "🔥",
-        "description": "確変系モードの継続回数を2回ずつ増やします",
+        "description": "Increase the number of times the jackpot mode continues by 2 each.",
         "base_cost": 4_000,
         "max_level": 10,
     },
     "auto_speed": {
-        "name": "オート速度",
+        "name": "Auto Speed",
         "icon": "🤖",
-        "description": "オート発射の待ち時間を短縮します",
+        "description": "Shortens the wait time for auto fire",
         "base_cost": 5_000,
         "max_level": 6,
     },
@@ -140,7 +140,7 @@ def unlock(achievement_id: str) -> None:
     if achievement_id not in st.session_state.achievements:
         st.session_state.achievements.append(achievement_id)
         icon, name, _ = ACHIEVEMENTS[achievement_id]
-        st.toast(f"実績解除: {name}", icon=icon)
+        st.toast(f"Achievement Unlocked: {name}", icon=icon)
 
 
 def required_exp(level: int) -> int:
@@ -174,17 +174,17 @@ def buy_upgrade(upgrade_key: str) -> None:
     data = SHOP[upgrade_key]
     level = st.session_state.upgrades[upgrade_key]
     if level >= data["max_level"]:
-        st.toast("すでに最大レベルです", icon="✅")
+        st.toast("You're already at the max level", icon="✅")
         return
 
     cost = shop_cost(upgrade_key)
     if st.session_state.coins < cost:
-        st.toast("コインが足りません", icon="💸")
+        st.toast("You don't have enough coins", icon="💸")
         return
 
     st.session_state.coins -= cost
     st.session_state.upgrades[upgrade_key] += 1
-    st.toast(f"{data['name']}を強化しました", icon=data["icon"])
+    st.toast(f"Strengthened {data['name']}", icon=data["icon"])
 
 
 # =========================================================
@@ -255,7 +255,7 @@ def evaluate_reels() -> None:
     st.session_state.last_reward = 0
 
     if len(reels) < 3:
-        st.session_state.last_result = "あと少しで3リールが揃います…"
+        st.session_state.last_result = "Just a little more and the three reels will line up…"
         st.session_state.last_result_kind = "info"
         return
 
@@ -263,7 +263,7 @@ def evaluate_reels() -> None:
     if len(set(symbols)) != 1:
         st.session_state.combo = 0
         st.session_state.last_result = (
-            f"{''.join(symbols)}  惜しい！ 次の一発でリールが更新されます"
+            f"{''.join(symbols)}  So close! The reel will update with the next spin!"
         )
         st.session_state.last_result_kind = "miss"
         return
@@ -304,14 +304,14 @@ def evaluate_reels() -> None:
 
     if symbol == "🔔":
         activate_mode("kakuhen", 18)
-        st.session_state.last_result += " / 🔥 確変突入"
+        st.session_state.last_result += " / 🔥 Entering a jackpot mode"
     elif symbol == "⭐":
         activate_mode("super", 20)
-        st.session_state.last_result += " / ⚡ 超確変突入"
+        st.session_state.last_result += " / ⚡ Entering super jackpot mode"
     elif symbol == "7️⃣":
         st.session_state.jackpots += 1
         activate_mode("fever", 25)
-        st.session_state.last_result += " / 🌈 FEVER TIME突入"
+        st.session_state.last_result += " / 🌈 Entering FEVER TIME"
         unlock("jackpot")
         st.balloons()
 
@@ -366,38 +366,38 @@ initialize_state()
 with st.sidebar:
     st.markdown("## 🎮 GAME MENU")
     st.markdown(
-        "玉を発射して、直近3つの絵柄を揃えます。レア玉の倍率は3玉分が掛け合わされます。"
+        "Shoot the orbs and line up the last three symbols. The multiplier for rare orbs is applied as if it were for three orbs."
     )
-    st.markdown("### 🎁 基本配当")
+    st.markdown("### 🎁 Basic dividend")
     for symbol in SYMBOLS:
         st.write(f"{symbol} {SYMBOL_LABELS[symbol]}: {BASE_REWARDS[symbol]:,}")
 
-    st.markdown("### 💾 セーブデータ")
+    st.markdown("### 💾 Save data")
     save_keys = list(DEFAULT_STATE.keys())
     save_data = {key: st.session_state[key] for key in save_keys}
     st.download_button(
-        "JSONをダウンロード",
+        "Download JSON",
         data=json.dumps(save_data, ensure_ascii=False, indent=2),
         file_name="pachi_slot_rush_save.json",
         mime="application/json",
         use_container_width=True,
     )
 
-    uploaded = st.file_uploader("JSONセーブを読み込む", type=["json"])
-    if uploaded is not None and st.button("セーブを適用", use_container_width=True):
+    uploaded = st.file_uploader("Load JSON Save Data", type=["json"])
+    if uploaded is not None and st.button("Apply Save", use_container_width=True):
         try:
             loaded = json.load(uploaded)
             for key, default in DEFAULT_STATE.items():
                 if key in loaded and isinstance(loaded[key], type(default)):
                     st.session_state[key] = loaded[key]
             initialize_state()
-            st.success("セーブデータを読み込みました")
+            st.success("Loaded the save data")
             st.rerun()
         except (json.JSONDecodeError, UnicodeDecodeError, TypeError):
-            st.error("正しいセーブJSONを選択してください")
+            st.error("Please select the correct save JSON")
 
     st.markdown("---")
-    if st.button("🔄 全データをリセット", use_container_width=True):
+    if st.button("🔄 Reset all data", use_container_width=True):
         reset_game()
         st.rerun()
 
@@ -410,7 +410,7 @@ st.markdown(
     <section class="hero {mode['class']}">
       <div class="hero-kicker">NEON PACHINKO × SLOT</div>
       <h1>PACHI SLOT RUSH</h1>
-      <p>レア玉を集め、確変をつなぎ、SUPER JACKPOTを狙え。</p>
+      <p>Collect rare orbs, keep the jackpots going, and aim for the SUPER JACKPOT!</p>
       <div class="mode-pill">{mode['icon']} {mode['name']}</div>
     </section>
     """,
@@ -433,7 +433,7 @@ st.progress(min(st.session_state.exp / exp_need, 1.0))
 
 if st.session_state.mode != "normal":
     st.markdown(
-        f"<div class='mode-banner {mode['class']}'>{mode['icon']} {mode['name']} 残り {st.session_state.mode_spins} 発</div>",
+        f"<div class='mode-banner {mode['class']}'>{mode['icon']} {mode['name']} Remaining {st.session_state.mode_spins} Shot</div>",
         unsafe_allow_html=True,
     )
 
@@ -491,12 +491,12 @@ with auto_col:
         "🤖 AUTO FIRE",
         key="auto_fire",
         disabled=not auto_unlocked,
-        help="Lv10で解放。オンの間、自動で発射します。",
+        help="Unlocked at Lv10. It will automatically fire while turned on.",
     )
     if not auto_unlocked:
-        st.caption("🔒 Lv10でオート発射解放")
+        st.caption("🔒 Auto fire unlocked at Lv10")
     else:
-        st.caption(f"発射間隔: {auto_delay():.2f}秒")
+        st.caption(f"Shot interval: {auto_delay():.2f}seconds")
 
 st.markdown("<div class='section-label'>SUPER JACKPOT GAUGE</div>", unsafe_allow_html=True)
 st.progress(min(st.session_state.jackpots / 5, 1.0))
@@ -510,7 +510,7 @@ shop_tab, achievement_tab, stats_tab = st.tabs(
 
 with shop_tab:
     st.markdown(
-        "<div class='tab-intro'>コインを使って永久アップグレード。強化内容はセッション中保持されます。</div>",
+        "<div class='tab-intro'>Use coins to get permanent upgrades. The enhancements stay with you during the session.</div>",
         unsafe_allow_html=True,
     )
     shop_cols = st.columns(2)
@@ -532,7 +532,7 @@ with shop_tab:
                 """,
                 unsafe_allow_html=True,
             )
-            label = "✅ MAX LEVEL" if maxed else f"強化する  💰{cost:,}"
+            label = "✅ MAX LEVEL" if maxed else f"Reinforcement  💰{cost:,}"
             st.button(
                 label,
                 key=f"buy_{key}",
@@ -569,12 +569,12 @@ with achievement_tab:
 
 with stats_tab:
     s1, s2, s3, s4 = st.columns(4)
-    s1.metric("累計獲得", f"{st.session_state.total_winnings:,}")
-    s2.metric("最高コンボ", st.session_state.best_combo)
+    s1.metric("Total earned", f"{st.session_state.total_winnings:,}")
+    s2.metric("Highest combo", st.session_state.best_combo)
     s3.metric("SUPER JACKPOT", st.session_state.super_jackpots)
-    s4.metric("実績", f"{len(st.session_state.achievements)}/{len(ACHIEVEMENTS)}")
+    s4.metric("Achievements", f"{len(st.session_state.achievements)}/{len(ACHIEVEMENTS)}")
 
-    st.markdown("### 現在の強化")
+    st.markdown("### Current upgrade")
     for key, data in SHOP.items():
         st.write(f"{data['icon']} {data['name']}: Lv.{st.session_state.upgrades[key]}")
 
