@@ -46,8 +46,7 @@
 
 ---
 
-## Local Run
+## link
 
 ```bash
-pip install -r requirements.txt
-streamlit run app.py
+[GAME](https://pachi-slot-rush-jfucezgfva3rxyqgqmbhrm.streamlit.app/)
