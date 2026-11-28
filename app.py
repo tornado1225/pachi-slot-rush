@@ -43,8 +43,8 @@ BASE_REWARDS = {
 }
 MODE_INFO = {
     "normal": {"name": "NORMAL", "icon": "🌙", "class": "mode-normal"},
-    "kakuhen": {"name": "確変", "icon": "🔥", "class": "mode-kakuhen"},
-    "super": {"name": "超確変", "icon": "⚡", "class": "mode-super"},
+    "kakuhen": {"name": "jackpot mode", "icon": "🔥", "class": "mode-kakuhen"},
+    "super": {"name": "Super Jackpot", "icon": "⚡", "class": "mode-super"},
     "fever": {"name": "FEVER TIME", "icon": "🌈", "class": "mode-fever"},
 }
 
