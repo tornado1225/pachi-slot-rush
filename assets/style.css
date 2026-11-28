@@ -6,11 +6,15 @@
 /* 全体背景 */
 
 .stApp {
-    background: linear-gradient(
-        180deg,
-        #0f172a 0%,
-        #1e293b 100%
-    );
+    background:
+        radial-gradient(
+            circle at top,
+            #312e81,
+            #0f172a 50%,
+            #020617 100%
+        );
+
+    color: white;
 }
 
 /* タイトル */
