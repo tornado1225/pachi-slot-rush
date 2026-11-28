@@ -1,0 +1,77 @@
+.block-container {
+    padding-top: 1rem;
+    max-width: 1400px;
+}
+
+/* 全体背景 */
+
+.stApp {
+    background: linear-gradient(
+        180deg,
+        #0f172a 0%,
+        #1e293b 100%
+    );
+}
+
+/* タイトル */
+
+h1 {
+    color: gold !important;
+    text-align: center;
+}
+
+/* ボタン */
+
+.stButton > button {
+
+    width: 100%;
+
+    background: linear-gradient(
+        45deg,
+        #f59e0b,
+        #facc15
+    );
+
+    color: black;
+
+    font-weight: bold;
+
+    border-radius: 15px;
+
+    height: 60px;
+
+    font-size: 20px;
+
+    border: none;
+
+    transition: 0.3s;
+}
+
+.stButton > button:hover {
+
+    transform: scale(1.05);
+
+    box-shadow:
+        0 0 20px gold;
+}
+
+/* metric */
+
+[data-testid="stMetric"] {
+
+    background: #1e293b;
+
+    padding: 15px;
+
+    border-radius: 15px;
+
+    box-shadow:
+        0 0 10px rgba(255,255,255,0.1);
+}
+
+/* 実績 */
+
+.element-container .stAlert {
+
+    border-radius: 15px;
+}
