@@ -1,6 +1,11 @@
 import streamlit as st
 import random
 import time
+from pathlib import Path
+
+# =====================
+# ページ設定
+# =====================
 
 st.set_page_config(
     page_title="Pachi Slot Rush",
@@ -8,29 +13,43 @@ st.set_page_config(
     layout="wide"
 )
 
-# -------------------
-# 初期化
-# -------------------
+# =====================
+# CSS読み込み
+# =====================
 
-defaults = {
+css_file = Path("assets/style.css")
+
+if css_file.exists():
+    with open(css_file, encoding="utf-8") as f:
+        st.markdown(
+            f"<style>{f.read()}</style>",
+            unsafe_allow_html=True
+        )
+
+# =====================
+# 初期化
+# =====================
+
+DEFAULTS = {
     "money": 1000,
     "level": 1,
     "exp": 0,
-    "reels": [],
     "jackpot": 0,
     "chance_spins": 0,
     "combo": 0,
     "auto_fire": False,
-    "achievements": []
+    "achievements": [],
+    "reels": [],
+    "last_result": ""
 }
 
-for k, v in defaults.items():
+for k, v in DEFAULTS.items():
     if k not in st.session_state:
         st.session_state[k] = v
 
-# -------------------
+# =====================
 # 定数
-# -------------------
+# =====================
 
 SYMBOLS = [
     "🍒",
@@ -40,7 +59,7 @@ SYMBOLS = [
     "7️⃣"
 ]
 
-BASE_REWARDS = {
+REWARDS = {
     "🍒": 100,
     "🍋": 150,
     "🔔": 300,
@@ -48,10 +67,24 @@ BASE_REWARDS = {
     "7️⃣": 5000
 }
 
+# =====================
+# 実績
+# =====================
 
-# -------------------
-# レア玉抽選
-# -------------------
+def unlock_achievement(name):
+
+    if name not in st.session_state.achievements:
+
+        st.session_state.achievements.append(name)
+
+        st.toast(
+            f"🏆 {name}",
+            icon="🎉"
+        )
+
+# =====================
+# レア玉
+# =====================
 
 def roll_ball():
 
@@ -69,10 +102,9 @@ def roll_ball():
     else:
         return "🟡", 20
 
-
-# -------------------
-# シンボル抽選
-# -------------------
+# =====================
+# スロット抽選
+# =====================
 
 def roll_symbol():
 
@@ -80,52 +112,28 @@ def roll_symbol():
 
         return random.choices(
             SYMBOLS,
-            weights=[10, 10, 15, 20, 45]
+            weights=[10, 10, 20, 25, 35]
         )[0]
 
     return random.choice(SYMBOLS)
 
+# =====================
+# レベルアップ
+# =====================
 
-# -------------------
-# 実績解除
-# -------------------
+def gain_exp(value=10):
 
-def unlock(title):
+    st.session_state.exp += value
 
-    if title not in st.session_state.achievements:
+    while True:
 
-        st.session_state.achievements.append(title)
-        st.toast(f"🏆 実績解除: {title}")
+        need_exp = (
+            st.session_state.level
+            * 100
+        )
 
-
-# -------------------
-# 発射処理
-# -------------------
-
-def fire_ball():
-
-    ball, multiplier = roll_ball()
-
-    symbol = roll_symbol()
-
-    st.session_state.reels.append(
-        {
-            "symbol": symbol,
-            "multiplier": multiplier,
-            "ball": ball
-        }
-    )
-
-    if len(st.session_state.reels) > 3:
-        st.session_state.reels.pop(0)
-
-    st.session_state.exp += 10
-
-    # LVUP
-
-    need_exp = st.session_state.level * 100
-
-    if st.session_state.exp >= need_exp:
+        if st.session_state.exp < need_exp:
+            break
 
         st.session_state.exp -= need_exp
         st.session_state.level += 1
@@ -134,92 +142,121 @@ def fire_ball():
             f"🔥 LEVEL UP Lv.{st.session_state.level}"
         )
 
-    # 実績
-
-    if ball == "🟡":
-        unlock("金玉初出現")
-
     if st.session_state.level >= 10:
-        unlock("Lv10到達")
+        unlock_achievement("Lv10到達")
 
-    # スロット判定
+# =====================
+# スロット判定
+# =====================
 
-    if len(st.session_state.reels) == 3:
+def check_slot():
 
-        a = st.session_state.reels[0]
-        b = st.session_state.reels[1]
-        c = st.session_state.reels[2]
+    reels = st.session_state.reels
 
-        if (
-            a["symbol"] ==
-            b["symbol"] ==
-            c["symbol"]
-        ):
+    if len(reels) < 3:
+        return
 
-            symbol = a["symbol"]
+    a = reels[0]
+    b = reels[1]
+    c = reels[2]
 
-            reward = (
-                BASE_REWARDS[symbol]
-                *
-                a["multiplier"]
-                *
-                b["multiplier"]
-                *
-                c["multiplier"]
+    if (
+        a["symbol"]
+        == b["symbol"]
+        == c["symbol"]
+    ):
+
+        symbol = a["symbol"]
+
+        reward = (
+            REWARDS[symbol]
+            * a["multiplier"]
+            * b["multiplier"]
+            * c["multiplier"]
+        )
+
+        st.session_state.money += reward
+
+        st.session_state.combo += 1
+
+        st.session_state.last_result = (
+            f"{symbol}{symbol}{symbol}"
+            f" +{reward:,}"
+        )
+
+        # コンボ
+
+        if st.session_state.combo >= 5:
+
+            combo_bonus = reward * 10
+
+            st.session_state.money += combo_bonus
+
+            st.session_state.last_result += (
+                f"\nCOMBO BONUS "
+                f"+{combo_bonus:,}"
             )
 
-            st.session_state.money += reward
+            st.session_state.combo = 0
 
-            st.session_state.combo += 1
+            unlock_achievement("5コンボ達成")
 
-            # コンボボーナス
+        # JACKPOT
 
-            if st.session_state.combo >= 5:
+        if symbol == "7️⃣":
 
-                combo_bonus = reward * 10
+            st.session_state.jackpot += 1
 
-                st.session_state.money += combo_bonus
+            st.session_state.chance_spins = 30
 
-                st.success(
-                    f"🔥 COMBO x5! +{combo_bonus}"
-                )
+            st.balloons()
 
-                st.session_state.combo = 0
-
-            # 7揃い
-
-            if symbol == "7️⃣":
-
-                st.session_state.jackpot += 1
-                st.session_state.chance_spins = 30
-
-                st.balloons()
-
-                unlock("初ジャックポット")
-
-            else:
-
-                st.snow()
-
-            st.success(
-                f"{symbol}{symbol}{symbol}"
-                f" +{reward}"
+            unlock_achievement(
+                "初ジャックポット"
             )
 
         else:
 
-            st.session_state.combo = 0
+            st.snow()
 
-    # 確変消費
+    else:
+
+        st.session_state.combo = 0
+
+# =====================
+# 発射
+# =====================
+
+def fire():
+
+    ball, multiplier = roll_ball()
+
+    symbol = roll_symbol()
+
+    st.session_state.reels.append(
+        {
+            "ball": ball,
+            "symbol": symbol,
+            "multiplier": multiplier
+        }
+    )
+
+    if len(st.session_state.reels) > 3:
+        st.session_state.reels.pop(0)
+
+    if ball == "🟡":
+        unlock_achievement("金玉初出現")
+
+    gain_exp()
+
+    check_slot()
 
     if st.session_state.chance_spins > 0:
-
         st.session_state.chance_spins -= 1
 
-
-# -------------------
-# UI
-# -------------------
+# =====================
+# Header
+# =====================
 
 st.title("🎰 Pachi Slot Rush")
 
@@ -245,23 +282,29 @@ c4.metric(
     st.session_state.combo
 )
 
+# =====================
 # EXP
+# =====================
 
-need_exp = st.session_state.level * 100
+need_exp = (
+    st.session_state.level * 100
+)
 
-progress = min(
+ratio = min(
     st.session_state.exp / need_exp,
     1.0
 )
 
 st.write(
-    f"EXP : "
-    f"{st.session_state.exp}/{need_exp}"
+    f"EXP {st.session_state.exp:,}"
+    f" / {need_exp:,}"
 )
 
-st.progress(progress)
+st.progress(ratio)
 
+# =====================
 # 確変
+# =====================
 
 if st.session_state.chance_spins > 0:
 
@@ -270,9 +313,9 @@ if st.session_state.chance_spins > 0:
         f"{st.session_state.chance_spins}回"
     )
 
-st.divider()
-
-# 発射
+# =====================
+# ボタン
+# =====================
 
 col1, col2 = st.columns(2)
 
@@ -282,24 +325,25 @@ with col1:
         "🎱 発射",
         use_container_width=True
     ):
-        fire_ball()
+        fire()
 
 with col2:
 
-    auto = st.toggle(
-        "🤖 オート発射",
-        value=st.session_state.auto_fire,
-        disabled=(
-            st.session_state.level < 10
+    st.session_state.auto_fire = (
+        st.toggle(
+            "🤖 オート発射",
+            value=st.session_state.auto_fire,
+            disabled=(
+                st.session_state.level < 10
+            )
         )
     )
 
-    st.session_state.auto_fire = auto
-
-    if st.session_state.level < 10:
-        st.caption("Lv10で解放")
-
+# =====================
 # スロット表示
+# =====================
+
+st.divider()
 
 st.subheader("🎰 SLOT")
 
@@ -309,29 +353,52 @@ for i in range(3):
 
     with cols[i]:
 
-        if i < len(st.session_state.reels):
+        if i < len(
+            st.session_state.reels
+        ):
 
-            reel = st.session_state.reels[i]
+            r = st.session_state.reels[i]
 
             st.markdown(
                 f"""
-                <h1 style="text-align:center">
-                {reel['ball']}
-                <br>
-                {reel['symbol']}
-                </h1>
+                <div style="
+                text-align:center;
+                font-size:60px;
+                ">
+                {r["ball"]}<br>
+                {r["symbol"]}
+                </div>
                 """,
-                unsafe_allow_html=True
+                tml=True
             )
 
         else:
 
             st.markdown(
-                "<h1 style='text-align:center'>❓</h1>",
+                """
+                <div style="
+                text-align:center;
+                font-size:60px;
+                ">
+                ❓
+                </div>
+                """,
                 unsafe_allow_html=True
             )
 
+# =====================
+# リザルト
+# =====================
+
+if st.session_state.last_result:
+
+    st.success(
+        st.session_state.last_result
+    )
+
+# =====================
 # 実績
+# =====================
 
 st.divider()
 
@@ -340,26 +407,31 @@ st.subheader("🏆 Achievements")
 if st.session_state.achievements:
 
     for a in st.session_state.achievements:
+
         st.success(a)
 
 else:
 
-    st.info("まだありません")
+    st.info(
+        "まだ実績はありません"
+    )
 
+# =====================
 # リセット
+# =====================
 
 st.divider()
 
 if st.button("🔄 リセット"):
 
-    for k in list(defaults.keys()):
-        st.session_state[k] = defaults[k]
+    for k, v in DEFAULTS.items():
+        st.session_state[k] = v
 
     st.rerun()
 
-# -------------------
+# =====================
 # オート発射
-# -------------------
+# =====================
 
 if (
     st.session_state.auto_fire
@@ -367,8 +439,8 @@ if (
     st.session_state.level >= 10
 ):
 
-    time.sleep(0.5)
+    time.sleep(0.3)
 
-    fire_ball()
+    fire()
 
     st.rerun()
