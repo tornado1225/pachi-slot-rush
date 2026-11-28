@@ -10,7 +10,7 @@ from pathlib import Path
 st.set_page_config(
     page_title="Pachi Slot Rush",
     page_icon="🎰",
-    layout="wide"
+    layout="wide",
 )
 
 # =====================
@@ -23,11 +23,11 @@ if css_file.exists():
     with open(css_file, encoding="utf-8") as f:
         st.markdown(
             f"<style>{f.read()}</style>",
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
 # =====================
-# 初期化
+# 初期値
 # =====================
 
 DEFAULTS = {
@@ -40,110 +40,94 @@ DEFAULTS = {
     "auto_fire": False,
     "achievements": [],
     "reels": [],
-    "last_result": ""
+    "last_result": "",
 }
 
-for k, v in DEFAULTS.items():
-    if k not in st.session_state:
-        st.session_state[k] = v
+for key, value in DEFAULTS.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 # =====================
 # 定数
 # =====================
 
-SYMBOLS = [
-    "🍒",
-    "🍋",
-    "🔔",
-    "⭐",
-    "7️⃣"
-]
+SYMBOLS = ["🍒", "🍋", "🔔", "⭐", "7️⃣"]
 
 REWARDS = {
     "🍒": 100,
     "🍋": 150,
     "🔔": 300,
     "⭐": 1000,
-    "7️⃣": 5000
+    "7️⃣": 5000,
 }
 
 # =====================
-# 実績
+# 実績解除
 # =====================
 
 def unlock_achievement(name):
-
     if name not in st.session_state.achievements:
-
         st.session_state.achievements.append(name)
-
-        st.toast(
-            f"🏆 {name}",
-            icon="🎉"
-        )
+        st.toast(f"🏆 {name}")
 
 # =====================
-# レア玉
+# レア玉抽選
 # =====================
 
 def roll_ball():
-
     r = random.random()
 
     if r < 0.80:
         return "⚪", 1
 
-    elif r < 0.92:
+    if r < 0.92:
         return "🔵", 2
 
-    elif r < 0.98:
+    if r < 0.98:
         return "🟣", 5
 
-    else:
-        return "🟡", 20
+    return "🟡", 20
 
 # =====================
-# スロット抽選
+# シンボル抽選
 # =====================
 
 def roll_symbol():
 
     if st.session_state.chance_spins > 0:
-
         return random.choices(
             SYMBOLS,
-            weights=[10, 10, 20, 25, 35]
+            weights=[10, 10, 20, 25, 35],
         )[0]
 
     return random.choice(SYMBOLS)
 
 # =====================
-# レベルアップ
+# 経験値
 # =====================
 
-def gain_exp(value=10):
+def gain_exp(amount=10):
 
-    st.session_state.exp += value
+    st.session_state.exp += amount
 
     while True:
 
-        need_exp = (
-            st.session_state.level
-            * 100
+        required = (
+            st.session_state.level * 100
         )
 
-        if st.session_state.exp < need_exp:
+        if st.session_state.exp < required:
             break
 
-        st.session_state.exp -= need_exp
+        st.session_state.exp -= required
         st.session_state.level += 1
 
         st.toast(
             f"🔥 LEVEL UP Lv.{st.session_state.level}"
         )
 
-    if st.session_state.level >= 10:
-        unlock_achievement("Lv10到達")
+        if st.session_state.level >= 10:
+            unlock_achievement("Lv10到達")
 
 # =====================
 # スロット判定
@@ -153,7 +137,7 @@ def check_slot():
 
     reels = st.session_state.reels
 
-    if len(reels) < 3:
+    if len(reels) != 3:
         return
 
     a = reels[0]
@@ -161,9 +145,9 @@ def check_slot():
     c = reels[2]
 
     if (
-        a["symbol"]
-        == b["symbol"]
-        == c["symbol"]
+        a["symbol"] ==
+        b["symbol"] ==
+        c["symbol"]
     ):
 
         symbol = a["symbol"]
@@ -176,12 +160,11 @@ def check_slot():
         )
 
         st.session_state.money += reward
-
         st.session_state.combo += 1
 
-        st.session_state.last_result = (
+        result = (
             f"{symbol}{symbol}{symbol}"
-            f" +{reward:,}"
+            f" +{reward:,} Coins"
         )
 
         # コンボ
@@ -192,8 +175,8 @@ def check_slot():
 
             st.session_state.money += combo_bonus
 
-            st.session_state.last_result += (
-                f"\nCOMBO BONUS "
+            result += (
+                f"\n🔥 COMBO BONUS "
                 f"+{combo_bonus:,}"
             )
 
@@ -201,12 +184,11 @@ def check_slot():
 
             unlock_achievement("5コンボ達成")
 
-        # JACKPOT
+        # ジャックポット
 
         if symbol == "7️⃣":
 
             st.session_state.jackpot += 1
-
             st.session_state.chance_spins = 30
 
             st.balloons()
@@ -216,8 +198,9 @@ def check_slot():
             )
 
         else:
-
             st.snow()
+
+        st.session_state.last_result = result
 
     else:
 
@@ -230,14 +213,13 @@ def check_slot():
 def fire():
 
     ball, multiplier = roll_ball()
-
     symbol = roll_symbol()
 
     st.session_state.reels.append(
         {
             "ball": ball,
             "symbol": symbol,
-            "multiplier": multiplier
+            "multiplier": multiplier,
         }
     )
 
@@ -248,14 +230,13 @@ def fire():
         unlock_achievement("金玉初出現")
 
     gain_exp()
-
     check_slot()
 
     if st.session_state.chance_spins > 0:
         st.session_state.chance_spins -= 1
 
 # =====================
-# Header
+# ヘッダー
 # =====================
 
 st.title("🎰 Pachi Slot Rush")
@@ -283,27 +264,29 @@ c4.metric(
 )
 
 # =====================
-# EXP
+# 経験値バー
 # =====================
 
-need_exp = (
+required_exp = (
     st.session_state.level * 100
 )
 
-ratio = min(
-    st.session_state.exp / need_exp,
+exp_ratio = min(
+    st.session_state.exp / required_exp,
     1.0
 )
 
 st.write(
-    f"EXP {st.session_state.exp:,}"
-    f" / {need_exp:,}"
+    f"EXP : "
+    f"{st.session_state.exp}"
+    f" / "
+    f"{required_exp}"
 )
 
-st.progress(ratio)
+st.progress(exp_ratio)
 
 # =====================
-# 確変
+# 確変表示
 # =====================
 
 if st.session_state.chance_spins > 0:
@@ -317,9 +300,9 @@ if st.session_state.chance_spins > 0:
 # ボタン
 # =====================
 
-col1, col2 = st.columns(2)
+left, right = st.columns(2)
 
-with col1:
+with left:
 
     if st.button(
         "🎱 発射",
@@ -327,17 +310,18 @@ with col1:
     ):
         fire()
 
-with col2:
+with right:
 
-    st.session_state.auto_fire = (
-        st.toggle(
-            "🤖 オート発射",
-            value=st.session_state.auto_fire,
-            disabled=(
-                st.session_state.level < 10
-            )
-        )
+    st.session_state.auto_fire = st.toggle(
+        "🤖 オート発射",
+        value=st.session_state.auto_fire,
+        disabled=(
+            st.session_state.level < 10
+        ),
     )
+
+    if st.session_state.level < 10:
+        st.caption("Lv10で解放")
 
 # =====================
 # スロット表示
@@ -353,23 +337,22 @@ for i in range(3):
 
     with cols[i]:
 
-        if i < len(
-            st.session_state.reels
-        ):
+        if i < len(st.session_state.reels):
 
-            r = st.session_state.reels[i]
+            reel = st.session_state.reels[i]
 
             st.markdown(
                 f"""
                 <div style="
-                text-align:center;
-                font-size:60px;
+                    text-align:center;
+                    font-size:70px;
                 ">
-                {r["ball"]}<br>
-                {r["symbol"]}
+                    {reel['ball']}
+                    <br>
+                    {reel['symbol']}
                 </div>
                 """,
-                tml=True
+                unsafe_allow_html=True,
             )
 
         else:
@@ -377,17 +360,17 @@ for i in range(3):
             st.markdown(
                 """
                 <div style="
-                text-align:center;
-                font-size:60px;
+                    text-align:center;
+                    font-size:70px;
                 ">
-                ❓
-                </div>
+                    ❓
+  </div>
                 """,
-                unsafe_allow_html=True
+                unsafe_allow_html=True,
             )
 
 # =====================
-# リザルト
+# 結果表示
 # =====================
 
 if st.session_state.last_result:
@@ -406,15 +389,12 @@ st.subheader("🏆 Achievements")
 
 if st.session_state.achievements:
 
-    for a in st.session_state.achievements:
-
-        st.success(a)
+    for achievement in st.session_state.achievements:
+        st.success(achievement)
 
 else:
 
-    st.info(
-        "まだ実績はありません"
-    )
+    st.info("まだ実績はありません")
 
 # =====================
 # リセット
@@ -424,8 +404,12 @@ st.divider()
 
 if st.button("🔄 リセット"):
 
-    for k, v in DEFAULTS.items():
-        st.session_state[k] = v
+    for key, value in DEFAULTS.items():
+
+        if isinstance(value, list):
+            st.session_state[key] = []
+        else:
+            st.session_state[key] = value
 
     st.rerun()
 
@@ -435,8 +419,7 @@ if st.button("🔄 リセット"):
 
 if (
     st.session_state.auto_fire
-    and
-    st.session_state.level >= 10
+    and st.session_state.level >= 10
 ):
 
     time.sleep(0.3)
